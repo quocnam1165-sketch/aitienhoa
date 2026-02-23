@@ -1,0 +1,1336 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Trí Tuệ Nhân Tạo — Cuộc Cách Mạng Thầm Lặng</title>
+<meta name="description" content="Khám phá sự phát triển của AI, ứng dụng thực tiễn và những thách thức trong thời đại trí tuệ nhân tạo."/>
+<meta property="og:title" content="AI — Cuộc Cách Mạng Thầm Lặng"/>
+<meta property="og:type" content="website"/>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>◈</text></svg>"/>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=IBM+Plex+Mono:wght@300;400;500&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet"/>
+
+<style>
+/* ================================================================
+   ROOT & RESET
+================================================================ */
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+
+:root{
+  --void:       #050507;
+  --deep:       #0B0B10;
+  --surface:    #111118;
+  --panel:      #16161F;
+  --border:     rgba(255,255,255,0.07);
+  --border-hi:  rgba(255,255,255,0.15);
+
+  --white:      #F2F0EB;
+  --white-soft: rgba(242,240,235,0.7);
+  --white-dim:  rgba(242,240,235,0.35);
+
+  --cyan:       #00E5CC;
+  --cyan-glow:  rgba(0,229,204,0.15);
+  --cyan-dim:   rgba(0,229,204,0.08);
+  --amber:      #F59E0B;
+  --amber-glow: rgba(245,158,11,0.15);
+  --red:        #FF4444;
+  --red-glow:   rgba(255,68,68,0.15);
+  --green:      #00D084;
+
+  --font-display: 'Syne', sans-serif;
+  --font-body:    'IBM Plex Mono', monospace;
+  --font-serif:   'Instrument Serif', Georgia, serif;
+
+  --ease:       cubic-bezier(0.25,0.46,0.45,0.94);
+  --ease-out:   cubic-bezier(0.16,1,0.3,1);
+
+  --r-sm: 6px;
+  --r-md: 12px;
+  --r-lg: 20px;
+}
+
+html{scroll-behavior:smooth;font-size:16px;}
+body{
+  font-family:var(--font-body);
+  background:var(--void);
+  color:var(--white);
+  overflow-x:hidden;
+  -webkit-font-smoothing:antialiased;
+  cursor:none;
+}
+img{max-width:100%;display:block;}
+a{color:inherit;text-decoration:none;}
+button{font-family:var(--font-body);cursor:none;border:none;background:none;}
+ul{list-style:none;}
+
+/* ================================================================
+   CUSTOM CURSOR
+================================================================ */
+.cursor{
+  position:fixed;width:10px;height:10px;
+  background:var(--cyan);border-radius:50%;
+  pointer-events:none;z-index:9999;
+  transform:translate(-50%,-50%);
+  transition:width 0.2s,height 0.2s,background 0.2s;
+  mix-blend-mode:screen;
+}
+.cursor-ring{
+  position:fixed;width:36px;height:36px;
+  border:1px solid rgba(0,229,204,0.5);border-radius:50%;
+  pointer-events:none;z-index:9998;
+  transform:translate(-50%,-50%);
+  transition:transform 0.12s var(--ease), width 0.3s, height 0.3s, border-color 0.3s;
+}
+.cursor.hover{width:6px;height:6px;background:var(--amber);}
+.cursor-ring.hover{width:52px;height:52px;border-color:rgba(245,158,11,0.5);}
+
+/* ================================================================
+   CANVAS BACKGROUND
+================================================================ */
+#neuralCanvas{
+  position:fixed;top:0;left:0;width:100%;height:100%;
+  pointer-events:none;z-index:0;opacity:0.35;
+}
+
+/* ================================================================
+   UTILITIES
+================================================================ */
+.container{
+  width:min(1200px,100%);
+  margin:0 auto;
+  padding:0 clamp(20px,5vw,64px);
+  position:relative;z-index:1;
+}
+
+.chip{
+  display:inline-flex;align-items:center;gap:8px;
+  font-size:0.7rem;font-weight:500;
+  letter-spacing:0.12em;text-transform:uppercase;
+  color:var(--cyan);
+  border:1px solid rgba(0,229,204,0.3);
+  background:var(--cyan-dim);
+  padding:6px 16px;border-radius:100px;
+}
+.chip::before{content:'◈ ';}
+
+.reveal{
+  opacity:0;transform:translateY(28px);
+  transition:opacity 0.8s var(--ease-out),transform 0.8s var(--ease-out);
+}
+.reveal.visible{opacity:1;transform:none;}
+.d1{transition-delay:0.1s;} .d2{transition-delay:0.2s;}
+.d3{transition-delay:0.3s;} .d4{transition-delay:0.4s;}
+
+/* Scanline overlay */
+body::after{
+  content:'';position:fixed;inset:0;pointer-events:none;z-index:9990;
+  background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,0,0,0.03) 2px,rgba(0,0,0,0.03) 4px);
+}
+
+/* ================================================================
+   HEADER
+================================================================ */
+header{
+  position:fixed;top:0;left:0;right:0;z-index:100;
+  padding:20px 0;
+  transition:background 0.4s,backdrop-filter 0.4s,border-color 0.4s;
+  border-bottom:1px solid transparent;
+}
+header.scrolled{
+  background:rgba(5,5,7,0.85);
+  backdrop-filter:blur(24px);
+  border-color:var(--border);
+}
+header .container{display:flex;align-items:center;justify-content:space-between;}
+
+.logo-mark{
+  font-family:var(--font-display);
+  font-size:1.2rem;font-weight:800;
+  letter-spacing:0.08em;
+  color:var(--white);
+  display:flex;align-items:center;gap:10px;
+}
+.logo-mark span{color:var(--cyan);}
+.logo-dot{
+  width:8px;height:8px;background:var(--cyan);border-radius:50%;
+  box-shadow:0 0 12px var(--cyan);
+  animation:breathe 2.5s ease-in-out infinite;
+}
+@keyframes breathe{
+  0%,100%{opacity:1;box-shadow:0 0 8px var(--cyan);}
+  50%{opacity:0.5;box-shadow:0 0 20px var(--cyan);}
+}
+
+nav ul{display:flex;gap:32px;align-items:center;}
+nav a{
+  font-size:0.75rem;letter-spacing:0.1em;text-transform:uppercase;
+  color:var(--white-dim);
+  transition:color 0.25s;
+  position:relative;
+}
+nav a::after{
+  content:'';position:absolute;bottom:-4px;left:0;
+  width:0;height:1px;background:var(--cyan);
+  transition:width 0.3s var(--ease);
+}
+nav a:hover{color:var(--white);}
+nav a:hover::after{width:100%;}
+
+.nav-cta{
+  padding:8px 20px;border:1px solid rgba(0,229,204,0.4);
+  border-radius:100px;color:var(--cyan) !important;
+  font-size:0.72rem !important;
+  transition:background 0.25s,box-shadow 0.25s !important;
+}
+.nav-cta::after{display:none !important;}
+.nav-cta:hover{background:var(--cyan-dim) !important;box-shadow:0 0 20px var(--cyan-glow);}
+
+.hamburger{display:none;flex-direction:column;gap:5px;padding:6px;}
+.hamburger span{display:block;width:20px;height:1px;background:var(--white);transition:all 0.3s;}
+.hamburger.open span:nth-child(1){transform:rotate(45deg) translate(4px,4px);}
+.hamburger.open span:nth-child(2){opacity:0;}
+.hamburger.open span:nth-child(3){transform:rotate(-45deg) translate(4px,-4px);}
+
+.mobile-menu{
+  position:fixed;top:0;left:0;right:0;bottom:0;
+  background:var(--void);
+  display:flex;align-items:center;justify-content:center;
+  transform:translateX(100%);
+  transition:transform 0.6s cubic-bezier(0.76,0,0.24,1);
+  z-index:90;
+}
+.mobile-menu.open{transform:none;}
+.mobile-menu ul{display:flex;flex-direction:column;gap:28px;text-align:center;}
+.mobile-menu a{
+  font-family:var(--font-display);font-size:2.5rem;font-weight:700;
+  color:var(--white-dim);
+  transition:color 0.25s;letter-spacing:-0.02em;
+}
+.mobile-menu a:hover{color:var(--cyan);}
+
+/* ================================================================
+   HERO
+================================================================ */
+.hero{
+  min-height:100vh;
+  display:flex;align-items:center;
+  padding:120px 0 80px;
+  position:relative;overflow:hidden;
+}
+
+.hero-glow{
+  position:absolute;top:20%;left:50%;
+  transform:translate(-50%,-50%);
+  width:800px;height:500px;
+  background:radial-gradient(ellipse,rgba(0,229,204,0.06) 0%,transparent 70%);
+  pointer-events:none;
+}
+
+.hero-content{max-width:900px;margin:0 auto;text-align:center;}
+
+.hero-eyebrow{
+  display:inline-flex;align-items:center;gap:12px;
+  margin-bottom:36px;
+  opacity:0;animation:fadeUp 0.8s var(--ease) 0.1s forwards;
+}
+
+.year-counter{
+  font-size:0.7rem;letter-spacing:0.15em;text-transform:uppercase;
+  color:var(--white-dim);
+}
+
+.hero h1{
+  font-family:var(--font-display);
+  font-size:clamp(3.2rem,8vw,8rem);
+  font-weight:800;
+  line-height:0.92;
+  letter-spacing:-0.04em;
+  margin-bottom:36px;
+  opacity:0;animation:fadeUp 1s var(--ease) 0.25s forwards;
+}
+.hero h1 .line-1{display:block;color:var(--white);}
+.hero h1 .line-2{
+  display:block;
+  background:linear-gradient(90deg,var(--cyan),#00B4D8,var(--cyan));
+  background-size:200%;
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+  background-clip:text;
+  animation:shimmer 4s linear infinite;
+}
+.hero h1 .line-3{display:block;color:var(--white-dim);}
+
+@keyframes shimmer{0%{background-position:0%}100%{background-position:200%}}
+
+.hero-sub{
+  font-family:var(--font-serif);
+  font-style:italic;
+  font-size:clamp(1.1rem,2.2vw,1.5rem);
+  color:var(--white-soft);
+  line-height:1.6;
+  max-width:640px;
+  margin:0 auto 52px;
+  opacity:0;animation:fadeUp 1s var(--ease) 0.45s forwards;
+}
+
+.hero-actions{
+  display:flex;gap:16px;justify-content:center;flex-wrap:wrap;
+  opacity:0;animation:fadeUp 1s var(--ease) 0.6s forwards;
+}
+
+.btn-glow{
+  display:inline-flex;align-items:center;gap:10px;
+  background:var(--cyan);color:var(--void);
+  padding:16px 36px;border-radius:100px;
+  font-size:0.78rem;font-weight:600;letter-spacing:0.1em;text-transform:uppercase;
+  transition:box-shadow 0.3s,transform 0.2s var(--ease-out);
+}
+.btn-glow:hover{
+  box-shadow:0 0 40px rgba(0,229,204,0.5),0 0 80px rgba(0,229,204,0.2);
+  transform:translateY(-3px);
+}
+
+.btn-ghost{
+  display:inline-flex;align-items:center;gap:10px;
+  background:transparent;color:var(--white-soft);
+  padding:15px 36px;border-radius:100px;
+  font-size:0.78rem;letter-spacing:0.1em;text-transform:uppercase;
+  border:1px solid var(--border-hi);
+  transition:border-color 0.25s,color 0.25s,transform 0.2s var(--ease-out);
+}
+.btn-ghost:hover{border-color:var(--white-soft);color:var(--white);transform:translateY(-3px);}
+
+/* Stat strip */
+.stat-strip{
+  display:flex;justify-content:center;gap:60px;flex-wrap:wrap;
+  margin-top:80px;padding-top:60px;
+  border-top:1px solid var(--border);
+  opacity:0;animation:fadeUp 1s var(--ease) 0.8s forwards;
+}
+.stat-item{text-align:center;}
+.stat-n{
+  font-family:var(--font-display);font-size:2.8rem;font-weight:800;
+  color:var(--cyan);letter-spacing:-0.04em;line-height:1;
+  margin-bottom:6px;
+}
+.stat-l{font-size:0.68rem;letter-spacing:0.12em;text-transform:uppercase;color:var(--white-dim);}
+
+/* ================================================================
+   TIMELINE SECTION
+================================================================ */
+.timeline-section{padding:clamp(80px,10vw,140px) 0;}
+
+.section-intro{text-align:center;margin-bottom:clamp(60px,8vw,100px);}
+.section-intro .chip{margin-bottom:24px;}
+.section-intro h2{
+  font-family:var(--font-display);
+  font-size:clamp(2.4rem,5vw,4.5rem);
+  font-weight:800;letter-spacing:-0.04em;line-height:0.95;
+  margin-bottom:20px;
+}
+.section-intro h2 em{
+  font-family:var(--font-serif);font-style:italic;
+  font-weight:400;color:var(--cyan);
+}
+.section-intro p{
+  font-size:0.9rem;color:var(--white-dim);line-height:1.8;
+  max-width:520px;margin:0 auto;
+}
+
+/* Timeline */
+.timeline{
+  position:relative;
+  padding-left:40px;
+}
+.timeline::before{
+  content:'';position:absolute;left:0;top:0;bottom:0;
+  width:1px;background:linear-gradient(to bottom,transparent,var(--cyan),rgba(0,229,204,0.3),transparent);
+}
+
+.tl-item{
+  position:relative;margin-bottom:52px;padding-left:44px;
+}
+.tl-item::before{
+  content:'';position:absolute;left:-4px;top:6px;
+  width:9px;height:9px;
+  background:var(--void);border:2px solid var(--cyan);border-radius:50%;
+  box-shadow:0 0 16px var(--cyan);
+}
+.tl-item:hover::before{background:var(--cyan);}
+
+.tl-year{
+  font-size:0.68rem;letter-spacing:0.15em;text-transform:uppercase;
+  color:var(--cyan);margin-bottom:8px;
+}
+.tl-item h3{
+  font-family:var(--font-display);font-size:1.4rem;font-weight:700;
+  letter-spacing:-0.02em;margin-bottom:10px;color:var(--white);
+}
+.tl-item p{font-size:0.85rem;color:var(--white-dim);line-height:1.8;}
+
+.tl-grid{display:grid;grid-template-columns:1fr 1fr;gap:0 60px;}
+
+/* ================================================================
+   APPLICATIONS
+================================================================ */
+.apps-section{
+  background:var(--deep);
+  border-top:1px solid var(--border);
+  border-bottom:1px solid var(--border);
+  padding:clamp(80px,10vw,140px) 0;
+}
+
+.apps-grid{
+  display:grid;
+  grid-template-columns:repeat(3,1fr);
+  gap:1px;
+  background:var(--border);
+  border:1px solid var(--border);
+  border-radius:var(--r-lg);
+  overflow:hidden;
+  margin-top:16px;
+}
+
+.app-card{
+  background:var(--surface);
+  padding:36px 32px;
+  transition:background 0.3s;
+  position:relative;
+  overflow:hidden;
+}
+.app-card::before{
+  content:'';
+  position:absolute;inset:0;
+  background:radial-gradient(circle at 0% 0%,var(--cyan-glow),transparent 60%);
+  opacity:0;transition:opacity 0.4s;
+}
+.app-card:hover{background:var(--panel);}
+.app-card:hover::before{opacity:1;}
+
+.app-icon{
+  font-size:2.2rem;margin-bottom:20px;
+  display:block;
+  transition:transform 0.3s var(--ease-out);
+}
+.app-card:hover .app-icon{transform:scale(1.15) rotate(-5deg);}
+
+.app-card h3{
+  font-family:var(--font-display);font-size:1.1rem;font-weight:700;
+  letter-spacing:-0.02em;margin-bottom:10px;
+}
+.app-card p{font-size:0.82rem;color:var(--white-dim);line-height:1.8;}
+
+.app-tag{
+  display:inline-block;margin-top:16px;
+  font-size:0.65rem;letter-spacing:0.1em;text-transform:uppercase;
+  padding:4px 12px;border-radius:100px;
+}
+.tag-active{background:rgba(0,208,132,0.12);color:var(--green);border:1px solid rgba(0,208,132,0.25);}
+.tag-growing{background:rgba(0,229,204,0.08);color:var(--cyan);border:1px solid rgba(0,229,204,0.2);}
+.tag-emerging{background:rgba(245,158,11,0.08);color:var(--amber);border:1px solid rgba(245,158,11,0.2);}
+
+/* ================================================================
+   BENEFITS vs RISKS — SPLIT SECTION
+================================================================ */
+.balance-section{padding:clamp(80px,10vw,140px) 0;}
+
+.balance-grid{
+  display:grid;grid-template-columns:1fr 1fr;
+  gap:3px;
+  border-radius:var(--r-lg);
+  overflow:hidden;
+  border:1px solid var(--border);
+}
+
+.balance-panel{padding:clamp(36px,5vw,64px);}
+
+.benefit-panel{
+  background:linear-gradient(145deg,#071410,#0B1A16);
+  border-right:1px solid var(--border);
+}
+.risk-panel{
+  background:linear-gradient(145deg,#14070A,#1A0B10);
+}
+
+.panel-header{display:flex;align-items:center;gap:14px;margin-bottom:40px;}
+.panel-icon{font-size:2rem;}
+.panel-label{
+  font-family:var(--font-display);font-size:1.8rem;font-weight:800;
+  letter-spacing:-0.03em;
+}
+.panel-label.green{color:var(--green);}
+.panel-label.red{color:var(--red);}
+
+.item-list{display:flex;flex-direction:column;gap:20px;}
+
+.list-item{
+  display:flex;gap:16px;
+  padding:20px;
+  border-radius:var(--r-md);
+  border:1px solid transparent;
+  transition:border-color 0.25s,background 0.25s;
+}
+.list-item:hover{border-color:var(--border-hi);background:rgba(255,255,255,0.03);}
+
+.item-dot{
+  width:32px;height:32px;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;
+  font-size:0.9rem;flex-shrink:0;
+  margin-top:2px;
+}
+.dot-green{background:rgba(0,208,132,0.12);border:1px solid rgba(0,208,132,0.2);}
+.dot-red{background:rgba(255,68,68,0.1);border:1px solid rgba(255,68,68,0.2);}
+
+.item-body strong{
+  display:block;font-family:var(--font-display);
+  font-size:0.92rem;font-weight:600;margin-bottom:5px;
+}
+.benefit-panel .item-body strong{color:var(--green);}
+.risk-panel .item-body strong{color:var(--red);}
+.item-body p{font-size:0.8rem;color:var(--white-dim);line-height:1.7;}
+
+/* ================================================================
+   STATS SECTION
+================================================================ */
+.stats-section{
+  background:var(--deep);
+  border-top:1px solid var(--border);
+  padding:clamp(80px,10vw,140px) 0;
+}
+
+.stats-grid{
+  display:grid;
+  grid-template-columns:repeat(4,1fr);
+  gap:1px;
+  background:var(--border);
+  border:1px solid var(--border);
+  border-radius:var(--r-lg);
+  overflow:hidden;
+}
+
+.stat-card{
+  background:var(--surface);
+  padding:40px 32px;
+  text-align:center;
+  transition:background 0.3s;
+}
+.stat-card:hover{background:var(--panel);}
+
+.s-num{
+  font-family:var(--font-display);
+  font-size:3rem;font-weight:800;
+  letter-spacing:-0.05em;line-height:1;
+  margin-bottom:8px;
+}
+.s-label{font-size:0.72rem;letter-spacing:0.1em;text-transform:uppercase;color:var(--white-dim);}
+.s-sub{font-size:0.75rem;color:var(--white-dim);margin-top:8px;line-height:1.5;}
+
+/* ================================================================
+   FUTURE SECTION
+================================================================ */
+.future-section{padding:clamp(80px,10vw,140px) 0;}
+
+.future-grid{
+  display:grid;grid-template-columns:1fr 1fr 1fr;
+  gap:16px;
+}
+
+.future-card{
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:var(--r-lg);
+  padding:36px;
+  transition:border-color 0.3s,transform 0.3s var(--ease-out),box-shadow 0.3s;
+  position:relative;overflow:hidden;
+}
+.future-card::after{
+  content:'';position:absolute;
+  top:0;left:0;right:0;height:2px;
+  background:linear-gradient(90deg,transparent,var(--cyan),transparent);
+  opacity:0;transition:opacity 0.3s;
+}
+.future-card:hover{
+  border-color:rgba(0,229,204,0.3);
+  transform:translateY(-6px);
+  box-shadow:0 20px 60px rgba(0,0,0,0.5),0 0 40px var(--cyan-glow);
+}
+.future-card:hover::after{opacity:1;}
+
+.fc-num{
+  font-family:var(--font-display);font-size:5rem;font-weight:800;
+  color:rgba(0,229,204,0.08);letter-spacing:-0.06em;
+  line-height:1;margin-bottom:-20px;
+}
+.future-card h3{
+  font-family:var(--font-display);font-size:1.15rem;font-weight:700;
+  margin-bottom:12px;letter-spacing:-0.02em;
+}
+.future-card p{font-size:0.82rem;color:var(--white-dim);line-height:1.8;}
+
+/* ================================================================
+   CTA SECTION
+================================================================ */
+.cta-section{
+  padding:clamp(80px,10vw,120px) 0;
+  text-align:center;
+  border-top:1px solid var(--border);
+  position:relative;overflow:hidden;
+}
+.cta-section::before{
+  content:'';position:absolute;top:50%;left:50%;
+  transform:translate(-50%,-50%);
+  width:600px;height:400px;
+  background:radial-gradient(ellipse,rgba(0,229,204,0.07),transparent 70%);
+  pointer-events:none;
+}
+
+.cta-section h2{
+  font-family:var(--font-display);
+  font-size:clamp(2.5rem,6vw,5rem);
+  font-weight:800;letter-spacing:-0.04em;line-height:0.95;
+  margin-bottom:24px;
+}
+.cta-section h2 span{color:var(--cyan);}
+.cta-section p{
+  font-size:0.9rem;color:var(--white-dim);
+  max-width:460px;margin:0 auto 44px;line-height:1.8;
+}
+
+/* ================================================================
+   FOOTER
+================================================================ */
+footer{
+  background:var(--void);
+  border-top:1px solid var(--border);
+  padding:60px 0 32px;
+}
+.footer-top{
+  display:flex;justify-content:space-between;align-items:flex-start;
+  flex-wrap:wrap;gap:40px;margin-bottom:52px;
+}
+.footer-brand p{
+  font-size:0.8rem;color:var(--white-dim);
+  line-height:1.7;max-width:260px;margin-top:14px;
+}
+
+.footer-links{display:flex;gap:60px;flex-wrap:wrap;}
+.flink-col h4{
+  font-size:0.68rem;letter-spacing:0.14em;text-transform:uppercase;
+  color:var(--white-dim);margin-bottom:16px;
+}
+.flink-col ul{display:flex;flex-direction:column;gap:10px;}
+.flink-col a{
+  font-size:0.82rem;color:rgba(242,240,235,0.4);
+  transition:color 0.25s;
+}
+.flink-col a:hover{color:var(--white);}
+
+.footer-bottom{
+  padding-top:28px;border-top:1px solid var(--border);
+  display:flex;justify-content:space-between;
+  align-items:center;flex-wrap:wrap;gap:12px;
+}
+.footer-bottom p{font-size:0.75rem;color:rgba(242,240,235,0.25);letter-spacing:0.04em;}
+
+/* ================================================================
+   SCROLL PROGRESS BAR
+================================================================ */
+.progress-bar{
+  position:fixed;top:0;left:0;height:2px;
+  background:linear-gradient(90deg,var(--cyan),#00B4D8);
+  z-index:999;width:0%;
+  box-shadow:0 0 10px var(--cyan);
+  transition:width 0.05s linear;
+}
+
+/* ================================================================
+   ANIMATIONS
+================================================================ */
+@keyframes fadeUp{
+  from{opacity:0;transform:translateY(20px);}
+  to{opacity:1;transform:translateY(0);}
+}
+
+/* Glitch effect on hover */
+.glitch{position:relative;}
+.glitch:hover::before,.glitch:hover::after{
+  content:attr(data-text);
+  position:absolute;top:0;left:0;width:100%;height:100%;
+}
+.glitch:hover::before{
+  color:var(--cyan);clip-path:polygon(0 0,100% 0,100% 35%,0 35%);
+  transform:translate(-2px,0);animation:glitch1 0.2s infinite;
+}
+.glitch:hover::after{
+  color:var(--amber);clip-path:polygon(0 65%,100% 65%,100% 100%,0 100%);
+  transform:translate(2px,0);animation:glitch2 0.2s infinite;
+}
+@keyframes glitch1{0%,100%{transform:translate(-2px)}50%{transform:translate(2px)}}
+@keyframes glitch2{0%,100%{transform:translate(2px)}50%{transform:translate(-2px)}}
+
+/* ================================================================
+   RESPONSIVE
+================================================================ */
+@media(max-width:1024px){
+  .tl-grid{grid-template-columns:1fr;}
+  .apps-grid{grid-template-columns:repeat(2,1fr);}
+  .balance-grid{grid-template-columns:1fr;}
+  .benefit-panel{border-right:none;border-bottom:1px solid var(--border);}
+  .stats-grid{grid-template-columns:repeat(2,1fr);}
+  .future-grid{grid-template-columns:1fr 1fr;}
+  .footer-top{flex-direction:column;}
+}
+@media(max-width:768px){
+  nav{display:none;}
+  .hamburger{display:flex;}
+  .hero h1{font-size:3rem;}
+  .apps-grid{grid-template-columns:1fr;}
+  .stats-grid{grid-template-columns:1fr 1fr;}
+  .future-grid{grid-template-columns:1fr;}
+  .stat-strip{gap:32px;}
+  .footer-links{gap:32px;}
+  .footer-bottom{flex-direction:column;text-align:center;}
+}
+@media(max-width:480px){
+  .hero h1{font-size:2.4rem;}
+  .balance-panel{padding:28px 20px;}
+}
+</style>
+</head>
+
+<body>
+
+<!-- Cursor -->
+<div class="cursor" id="cursor"></div>
+<div class="cursor-ring" id="cursorRing"></div>
+
+<!-- Progress bar -->
+<div class="progress-bar" id="progressBar"></div>
+
+<!-- Neural canvas -->
+<canvas id="neuralCanvas"></canvas>
+
+<!-- ================================================================
+     HEADER
+================================================================ -->
+<header id="header">
+  <div class="container">
+    <div class="logo-mark">
+      <div class="logo-dot"></div>
+      AI<span>∞</span>
+    </div>
+
+    <nav aria-label="Main navigation">
+      <ul>
+        <li><a href="#timeline">Lịch sử</a></li>
+        <li><a href="#apps">Ứng dụng</a></li>
+        <li><a href="#balance">Lợi & Hại</a></li>
+        <li><a href="#future">Tương lai</a></li>
+        <li><a href="#future" class="nav-cta">Khám phá →</a></li>
+      </ul>
+    </nav>
+
+    <button class="hamburger" id="hamburger" aria-label="Menu" aria-expanded="false">
+      <span></span><span></span><span></span>
+    </button>
+  </div>
+</header>
+
+<!-- Mobile Menu -->
+<div class="mobile-menu" id="mobileMenu">
+  <ul>
+    <li><a href="#timeline" class="m-link">Lịch sử</a></li>
+    <li><a href="#apps" class="m-link">Ứng dụng</a></li>
+    <li><a href="#balance" class="m-link">Lợi & Hại</a></li>
+    <li><a href="#future" class="m-link">Tương lai</a></li>
+  </ul>
+</div>
+
+<!-- ================================================================
+     HERO
+================================================================ -->
+<main>
+<section class="hero" id="home">
+  <div class="hero-glow"></div>
+  <div class="container">
+    <div class="hero-content">
+
+      <div class="hero-eyebrow">
+        <span class="chip">Kỷ nguyên AI</span>
+        <span class="year-counter" id="yearCounter">2025 — Hiện tại</span>
+      </div>
+
+      <h1 class="glitch" data-text="TRÍ TUỆ NHÂN TẠO">
+        <span class="line-1">TRÍ TUỆ</span>
+        <span class="line-2">NHÂN TẠO</span>
+        <span class="line-3">& Con người</span>
+      </h1>
+
+      <p class="hero-sub">
+        Cuộc cách mạng thầm lặng đang định hình lại mọi ngành nghề, mọi xã hội — và cả tương lai của chính chúng ta.
+      </p>
+
+      <div class="hero-actions">
+        <a href="#timeline" class="btn-glow">Khám phá lịch sử ↓</a>
+        <a href="#balance" class="btn-ghost">Lợi ích & Rủi ro</a>
+      </div>
+
+      <div class="stat-strip">
+        <div class="stat-item">
+          <div class="stat-n" data-target="1950">0</div>
+          <div class="stat-l">Năm ra đời khái niệm AI</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-n" data-target="1800">0</div>
+          <div class="stat-l">Tỷ USD đầu tư năm 2024</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-n" data-target="97">0</div>
+          <div class="stat-l">Triệu người dùng ChatGPT</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-n" data-target="85">0</div>
+          <div class="stat-l">% công việc bị ảnh hưởng</div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<!-- ================================================================
+     TIMELINE
+================================================================ -->
+<section class="timeline-section" id="timeline">
+  <div class="container">
+    <div class="section-intro reveal">
+      <span class="chip">Lịch sử</span>
+      <h2>Từ giấc mơ đến<br><em>hiện thực</em></h2>
+      <p>Hành trình 70 năm từ ý tưởng táo bạo của Alan Turing đến những mô hình AI đang thay đổi thế giới hôm nay.</p>
+    </div>
+
+    <div class="tl-grid">
+      <div class="timeline">
+        <div class="tl-item reveal">
+          <div class="tl-year">1950</div>
+          <h3>Bài toán Turing</h3>
+          <p>Alan Turing đặt câu hỏi "Máy móc có thể suy nghĩ không?" và đề xuất Turing Test — nền tảng triết học của toàn bộ ngành AI.</p>
+        </div>
+        <div class="tl-item reveal d1">
+          <div class="tl-year">1956</div>
+          <h3>Khai sinh AI</h3>
+          <p>Hội nghị Dartmouth chính thức đặt tên "Artificial Intelligence". John McCarthy, Marvin Minsky dẫn đầu kỷ nguyên vàng đầu tiên.</p>
+        </div>
+        <div class="tl-item reveal d2">
+          <div class="tl-year">1980–1990</div>
+          <h3>Expert Systems</h3>
+          <p>Hệ thống chuyên gia mô phỏng kiến thức con người được triển khai trong y tế, tài chính. AI bắt đầu có ứng dụng thực tế.</p>
+        </div>
+        <div class="tl-item reveal d3">
+          <div class="tl-year">1997</div>
+          <h3>Deep Blue thắng cờ vua</h3>
+          <p>IBM Deep Blue đánh bại Garry Kasparov — kỳ thủ cờ vua số 1 thế giới. Cột mốc lịch sử chứng minh AI có thể vượt trội con người.</p>
+        </div>
+      </div>
+
+      <div class="timeline">
+        <div class="tl-item reveal">
+          <div class="tl-year">2012</div>
+          <h3>Deep Learning bùng nổ</h3>
+          <p>AlexNet của Geoffrey Hinton cách mạng hóa nhận diện hình ảnh. GPU + Big Data + Neural Networks tạo ra bước nhảy vọt chưa từng có.</p>
+        </div>
+        <div class="tl-item reveal d1">
+          <div class="tl-year">2017</div>
+          <h3>Kiến trúc Transformer</h3>
+          <p>Google công bố "Attention Is All You Need" — nền tảng của mọi mô hình ngôn ngữ lớn hiện đại: GPT, BERT, Gemini, Claude.</p>
+        </div>
+        <div class="tl-item reveal d2">
+          <div class="tl-year">2022</div>
+          <h3>ChatGPT — Kỷ nguyên mới</h3>
+          <p>OpenAI ra mắt ChatGPT, đạt 100 triệu người dùng trong 2 tháng — nhanh nhất lịch sử internet. AI trở thành công cụ đại chúng.</p>
+        </div>
+        <div class="tl-item reveal d3">
+          <div class="tl-year">2024–2025</div>
+          <h3>AGI đang đến gần?</h3>
+          <p>GPT-4, Gemini Ultra, Claude 3, Sora, AlphaFold 3 — AI đạt hoặc vượt mức con người trong nhiều lĩnh vực. Cuộc đua AGI bắt đầu.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================================================================
+     APPLICATIONS
+================================================================ -->
+<section class="apps-section" id="apps">
+  <div class="container">
+    <div class="section-intro reveal">
+      <span class="chip">Ứng dụng</span>
+      <h2>AI đang làm gì<br><em>ngay lúc này?</em></h2>
+      <p>Trí tuệ nhân tạo đã thâm nhập vào mọi lĩnh vực — từ phòng mổ đến studio âm nhạc.</p>
+    </div>
+
+    <div class="apps-grid">
+      <div class="app-card reveal">
+        <span class="app-icon">🏥</span>
+        <h3>Y tế & Chẩn đoán</h3>
+        <p>AI phát hiện ung thư qua hình ảnh MRI với độ chính xác vượt bác sĩ chuyên khoa. DeepMind AlphaFold giải mã cấu trúc protein — thay đổi toàn bộ ngành dược phẩm.</p>
+        <span class="app-tag tag-active">Triển khai rộng rãi</span>
+      </div>
+      <div class="app-card reveal d1">
+        <span class="app-icon">🚗</span>
+        <h3>Xe tự lái</h3>
+        <p>Tesla, Waymo vận hành hàng triệu km mỗi ngày. AI xử lý 100+ cảm biến đồng thời, đưa ra quyết định trong mili giây để đảm bảo an toàn.</p>
+        <span class="app-tag tag-growing">Đang mở rộng</span>
+      </div>
+      <div class="app-card reveal d2">
+        <span class="app-icon">✍️</span>
+        <h3>Sáng tạo nội dung</h3>
+        <p>ChatGPT, Claude, Gemini viết báo, code, soạn email. DALL-E, Midjourney tạo hình ảnh từ chữ. AI đang trở thành đối tác sáng tạo mới của con người.</p>
+        <span class="app-tag tag-active">Triển khai rộng rãi</span>
+      </div>
+      <div class="app-card reveal">
+        <span class="app-icon">📈</span>
+        <h3>Tài chính & Đầu tư</h3>
+        <p>70% giao dịch chứng khoán toàn cầu được thực hiện bởi AI. Thuật toán phân tích thị trường, phát hiện gian lận, tư vấn danh mục đầu tư cá nhân hóa.</p>
+        <span class="app-tag tag-active">Triển khai rộng rãi</span>
+      </div>
+      <div class="app-card reveal d1">
+        <span class="app-icon">🎓</span>
+        <h3>Giáo dục</h3>
+        <p>Gia sư AI cá nhân hóa lộ trình học cho từng học sinh. Khan Academy AI, Duolingo Max thích nghi theo tốc độ và phong cách học của người dùng.</p>
+        <span class="app-tag tag-growing">Đang mở rộng</span>
+      </div>
+      <div class="app-card reveal d2">
+        <span class="app-icon">⚡</span>
+        <h3>Năng lượng & Môi trường</h3>
+        <p>DeepMind giảm 40% năng lượng làm mát data center Google. AI dự báo thời tiết chính xác hơn, tối ưu lưới điện tái tạo, phát hiện rò rỉ khí methane từ vệ tinh.</p>
+        <span class="app-tag tag-emerging">Mới nổi</span>
+      </div>
+      <div class="app-card reveal">
+        <span class="app-icon">🔬</span>
+        <h3>Nghiên cứu khoa học</h3>
+        <p>AI rút ngắn thời gian nghiên cứu từ năm xuống tuần. AlphaFold giải quyết bài toán 50 năm của sinh học. Các vắc-xin mới được phát triển trong record time.</p>
+        <span class="app-tag tag-growing">Đang mở rộng</span>
+      </div>
+      <div class="app-card reveal d1">
+        <span class="app-icon">🛡️</span>
+        <h3>An ninh mạng</h3>
+        <p>AI phát hiện tấn công zero-day trước khi hacker khai thác. Phân tích hàng tỷ log mỗi giây, nhận dạng pattern bất thường mà con người không thể theo dõi kịp.</p>
+        <span class="app-tag tag-active">Triển khai rộng rãi</span>
+      </div>
+      <div class="app-card reveal d2">
+        <span class="app-icon">🌐</span>
+        <h3>Dịch thuật & Giao tiếp</h3>
+        <p>Google Translate hỗ trợ 100+ ngôn ngữ theo thời gian thực. AI phiên dịch hội nghị quốc tế, xóa rào cản ngôn ngữ toàn cầu và kết nối 8 tỷ người.</p>
+        <span class="app-tag tag-active">Triển khai rộng rãi</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================================================================
+     BENEFITS vs RISKS
+================================================================ -->
+<section class="balance-section" id="balance">
+  <div class="container">
+    <div class="section-intro reveal">
+      <span class="chip">Phân tích</span>
+      <h2>Hai mặt của<br><em>một tờ giấy</em></h2>
+      <p>AI mang lại tiềm năng phi thường — nhưng cũng kéo theo những rủi ro chưa từng có. Hiểu rõ cả hai mặt là điều bắt buộc.</p>
+    </div>
+
+    <div class="balance-grid reveal">
+      <!-- Benefits -->
+      <div class="balance-panel benefit-panel">
+        <div class="panel-header">
+          <span class="panel-icon">◆</span>
+          <span class="panel-label green">Lợi ích</span>
+        </div>
+        <div class="item-list">
+          <div class="list-item">
+            <div class="item-dot dot-green">⚕</div>
+            <div class="item-body">
+              <strong>Cứu sống hàng triệu người</strong>
+              <p>AI chẩn đoán sớm ung thư, đột quỵ, bệnh hiếm với độ chính xác vượt trội, giúp điều trị kịp thời và giảm tỷ lệ tử vong toàn cầu.</p>
+            </div>
+          </div>
+          <div class="list-item">
+            <div class="item-dot dot-green">⚡</div>
+            <div class="item-body">
+              <strong>Tăng năng suất lao động</strong>
+              <p>Tự động hóa tác vụ lặp lại, giải phóng con người tập trung vào sáng tạo. McKinsey ước tính AI tăng GDP toàn cầu 13 nghìn tỷ USD đến 2030.</p>
+            </div>
+          </div>
+          <div class="list-item">
+            <div class="item-dot dot-green">🎓</div>
+            <div class="item-body">
+              <strong>Dân chủ hóa tri thức</strong>
+              <p>Mọi người đều có thể tiếp cận gia sư AI cá nhân, tư vấn pháp lý, y tế chất lượng cao mà trước đây chỉ dành cho người giàu.</p>
+            </div>
+          </div>
+          <div class="list-item">
+            <div class="item-dot dot-green">🌍</div>
+            <div class="item-body">
+              <strong>Giải quyết khủng hoảng khí hậu</strong>
+              <p>AI tối ưu năng lượng tái tạo, dự báo thiên tai, giảm lãng phí thực phẩm và thiết kế vật liệu mới để thay thế carbon.</p>
+            </div>
+          </div>
+          <div class="list-item">
+            <div class="item-dot dot-green">🔬</div>
+            <div class="item-body">
+              <strong>Đẩy nhanh khoa học</strong>
+              <p>Rút ngắn vòng nghiên cứu từ thập kỷ xuống năm. AI có thể đọc và tổng hợp hàng triệu bài báo khoa học để tìm pattern mà con người bỏ qua.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Risks -->
+      <div class="balance-panel risk-panel">
+        <div class="panel-header">
+          <span class="panel-icon">◆</span>
+          <span class="panel-label red">Rủi ro</span>
+        </div>
+        <div class="item-list">
+          <div class="list-item">
+            <div class="item-dot dot-red">💼</div>
+            <div class="item-body">
+              <strong>Mất việc làm quy mô lớn</strong>
+              <p>WEF dự báo 85 triệu công việc biến mất đến 2025. Các ngành kế toán, luật, báo chí, vận tải đang chịu áp lực thay thế lớn nhất.</p>
+            </div>
+          </div>
+          <div class="list-item">
+            <div class="item-dot dot-red">🎭</div>
+            <div class="item-body">
+              <strong>Deepfake & Thông tin giả</strong>
+              <p>Video deepfake ngày càng khó phân biệt. AI tạo ra hàng triệu bài viết sai sự thật, ảnh hưởng đến bầu cử, thị trường và an ninh quốc gia.</p>
+            </div>
+          </div>
+          <div class="list-item">
+            <div class="item-dot dot-red">🔍</div>
+            <div class="item-body">
+              <strong>Giám sát & Xâm phạm quyền riêng tư</strong>
+              <p>Nhận diện khuôn mặt, phân tích hành vi trực tuyến tạo ra nhà nước giám sát toàn diện. Dữ liệu cá nhân trở thành tài nguyên bị khai thác.</p>
+            </div>
+          </div>
+          <div class="list-item">
+            <div class="item-dot dot-red">⚖️</div>
+            <div class="item-body">
+              <strong>Thiên kiến & Bất bình đẳng</strong>
+              <p>AI được huấn luyện trên dữ liệu con người nên kế thừa cả định kiến về chủng tộc, giới tính. Quyết định về tuyển dụng, vay vốn có thể thiên vị có hệ thống.</p>
+            </div>
+          </div>
+          <div class="list-item">
+            <div class="item-dot dot-red">⚠️</div>
+            <div class="item-body">
+              <strong>Rủi ro hiện hữu từ AGI</strong>
+              <p>Elon Musk, Stephen Hawking cảnh báo AI siêu thông minh có thể vượt tầm kiểm soát. Câu hỏi "alignment" — làm sao đảm bảo AI hành động vì lợi ích con người — chưa được giải quyết.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================================================================
+     STATS
+================================================================ -->
+<section class="stats-section" id="stats">
+  <div class="container">
+    <div class="section-intro reveal">
+      <span class="chip">Số liệu</span>
+      <h2>AI bằng<br><em>con số</em></h2>
+    </div>
+    <div class="stats-grid reveal">
+      <div class="stat-card">
+        <div class="s-num" style="color:var(--cyan);">$1.8T</div>
+        <div class="s-label">Giá trị thị trường AI 2030</div>
+        <div class="s-sub">Tăng trưởng 37% mỗi năm</div>
+      </div>
+      <div class="stat-card">
+        <div class="s-num" style="color:var(--green);">97M+</div>
+        <div class="s-label">Người dùng ChatGPT</div>
+        <div class="s-sub">Ứng dụng tăng trưởng nhanh nhất lịch sử</div>
+      </div>
+      <div class="stat-card">
+        <div class="s-num" style="color:var(--amber);">200M+</div>
+        <div class="s-label">Mô hình AI đang chạy</div>
+        <div class="s-sub">Trên toàn bộ internet</div>
+      </div>
+      <div class="stat-card">
+        <div class="s-num" style="color:var(--red);">85M</div>
+        <div class="s-label">Công việc có thể biến mất</div>
+        <div class="s-sub">Theo WEF Future of Jobs 2025</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================================================================
+     FUTURE
+================================================================ -->
+<section class="future-section" id="future">
+  <div class="container">
+    <div class="section-intro reveal">
+      <span class="chip">Tương lai</span>
+      <h2>Tiếp theo là<br><em>gì?</em></h2>
+      <p>5 xu hướng sẽ định hình cách AI phát triển trong thập kỷ tới và tác động đến cuộc sống của bạn.</p>
+    </div>
+
+    <div class="future-grid">
+      <div class="future-card reveal">
+        <div class="fc-num">01</div>
+        <h3>AGI — Trí tuệ nhân tạo tổng quát</h3>
+        <p>Nhiều chuyên gia dự đoán AGI — AI có thể thực hiện bất kỳ nhiệm vụ trí tuệ nào mà con người làm được — có thể đạt được trước 2030. Đây sẽ là bước ngoặt văn minh.</p>
+      </div>
+      <div class="future-card reveal d1">
+        <div class="fc-num">02</div>
+        <h3>AI Agent tự hành</h3>
+        <p>AI không chỉ trả lời câu hỏi mà tự lên kế hoạch, thực thi nhiệm vụ phức tạp, điều phối các AI khác. Bạn sẽ có "nhân viên AI" riêng làm việc 24/7.</p>
+      </div>
+      <div class="future-card reveal d2">
+        <div class="fc-num">03</div>
+        <h3>AI Multimodal — Đa giác quan</h3>
+        <p>AI kết hợp văn bản, hình ảnh, âm thanh, video, cảm biến thực tế. GPT-4V, Gemini Ultra dẫn đầu. Ranh giới giữa kỹ thuật số và thực tế ngày càng mờ.</p>
+      </div>
+      <div class="future-card reveal">
+        <div class="fc-num">04</div>
+        <h3>Luật pháp & Quản trị AI</h3>
+        <p>EU AI Act đã có hiệu lực. Các quốc gia đang đua nhau ban hành quy định. Câu hỏi: ai chịu trách nhiệm khi AI gây hại? AI có quyền pháp lý không?</p>
+      </div>
+      <div class="future-card reveal d1">
+        <div class="fc-num">05</div>
+        <h3>Tăng cường con người</h3>
+        <p>Neuralink và BMI (Brain-Machine Interface) sẽ kết nối não bộ với AI. Không còn ranh giới giữa trí thông minh sinh học và nhân tạo. Con người 2.0?</p>
+      </div>
+      <div class="future-card reveal d2">
+        <div class="fc-num">06</div>
+        <h3>AI trong mọi thiết bị</h3>
+        <p>Edge AI đưa trí tuệ nhân tạo vào điện thoại, đồng hồ, tai nghe — không cần kết nối cloud. AI cá nhân, riêng tư, phản hồi tức thì sẽ là tiêu chuẩn mới.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================================================================
+     CTA
+================================================================ -->
+<section class="cta-section">
+  <div class="container">
+    <div class="reveal">
+      <h2>
+        Bạn đang ở<br>
+        <span>bên đúng của lịch sử</span><br>
+        không?
+      </h2>
+      <p>AI không phải mối đe dọa hay vị cứu tinh — đó là công cụ. Và như mọi công cụ, điều quan trọng là ai cầm nó và dùng nó như thế nào.</p>
+      <div class="hero-actions" style="justify-content:center;">
+        <a href="#timeline" class="btn-glow">Bắt đầu từ đầu ↑</a>
+        <a href="#balance" class="btn-ghost">Xem phân tích</a>
+      </div>
+    </div>
+  </div>
+</section>
+</main>
+
+<!-- ================================================================
+     FOOTER
+================================================================ -->
+<footer>
+  <div class="container">
+    <div class="footer-top">
+      <div class="footer-brand">
+        <div class="logo-mark">
+          <div class="logo-dot"></div>
+          AI<span style="color:var(--cyan);">∞</span>
+        </div>
+        <p>Nghiên cứu và phổ biến kiến thức về trí tuệ nhân tạo cho cộng đồng Việt Nam.</p>
+      </div>
+      <div class="footer-links">
+        <div class="flink-col">
+          <h4>Nội dung</h4>
+          <ul>
+            <li><a href="#timeline">Lịch sử AI</a></li>
+            <li><a href="#apps">Ứng dụng</a></li>
+            <li><a href="#balance">Lợi ích & Rủi ro</a></li>
+            <li><a href="#future">Tương lai</a></li>
+          </ul>
+        </div>
+        <div class="flink-col">
+          <h4>Chủ đề</h4>
+          <ul>
+            <li><a href="#">Machine Learning</a></li>
+            <li><a href="#">Deep Learning</a></li>
+            <li><a href="#">LLM & ChatGPT</a></li>
+            <li><a href="#">AI Ethics</a></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <p>© 2025 AI∞ — Kiến thức về trí tuệ nhân tạo</p>
+      <p style="font-size:0.7rem;letter-spacing:0.08em;">KHÁM PHÁ · HỌC HỎI · ỨNG DỤNG</p>
+    </div>
+  </div>
+</footer>
+
+<!-- ================================================================
+     JAVASCRIPT
+================================================================ -->
+<script>
+'use strict';
+
+// ── CURSOR ────────────────────────────────────────────────────
+const cursor = document.getElementById('cursor');
+const ring   = document.getElementById('cursorRing');
+let mx=0,my=0,rx=0,ry=0;
+
+document.addEventListener('mousemove', e=>{
+  mx=e.clientX; my=e.clientY;
+  cursor.style.left=mx+'px'; cursor.style.top=my+'px';
+});
+
+// Smooth ring
+(function trackRing(){
+  rx+=(mx-rx)*0.12; ry+=(my-ry)*0.12;
+  ring.style.left=rx+'px'; ring.style.top=ry+'px';
+  requestAnimationFrame(trackRing);
+})();
+
+// Hover state
+document.querySelectorAll('a,button,.app-card,.future-card,.list-item').forEach(el=>{
+  el.addEventListener('mouseenter',()=>{cursor.classList.add('hover');ring.classList.add('hover');});
+  el.addEventListener('mouseleave',()=>{cursor.classList.remove('hover');ring.classList.remove('hover');});
+});
+
+// ── NEURAL CANVAS ──────────────────────────────────────────────
+const canvas = document.getElementById('neuralCanvas');
+const ctx    = canvas.getContext('2d');
+let W,H,nodes=[];
+
+function resizeCanvas(){
+  W=canvas.width=window.innerWidth;
+  H=canvas.height=window.innerHeight;
+}
+resizeCanvas();
+window.addEventListener('resize', resizeCanvas);
+
+class Node{
+  constructor(){this.reset();}
+  reset(){
+    this.x=Math.random()*W; this.y=Math.random()*H;
+    this.vx=(Math.random()-0.5)*0.3; this.vy=(Math.random()-0.5)*0.3;
+    this.r=Math.random()*1.5+0.5;
+  }
+  update(){
+    this.x+=this.vx; this.y+=this.vy;
+    if(this.x<0||this.x>W||this.y<0||this.y>H) this.reset();
+  }
+}
+
+for(let i=0;i<90;i++) nodes.push(new Node());
+
+function drawNeural(){
+  ctx.clearRect(0,0,W,H);
+  nodes.forEach(n=>n.update());
+
+  for(let i=0;i<nodes.length;i++){
+    for(let j=i+1;j<nodes.length;j++){
+      const dx=nodes[j].x-nodes[i].x, dy=nodes[j].y-nodes[i].y;
+      const dist=Math.sqrt(dx*dx+dy*dy);
+      if(dist<140){
+        ctx.beginPath();
+        ctx.moveTo(nodes[i].x,nodes[i].y);
+        ctx.lineTo(nodes[j].x,nodes[j].y);
+        ctx.strokeStyle=`rgba(0,229,204,${0.35*(1-dist/140)})`;
+        ctx.lineWidth=0.5;
+        ctx.stroke();
+      }
+    }
+    ctx.beginPath();
+    ctx.arc(nodes[i].x,nodes[i].y,nodes[i].r,0,Math.PI*2);
+    ctx.fillStyle='rgba(0,229,204,0.6)';
+    ctx.fill();
+  }
+  requestAnimationFrame(drawNeural);
+}
+drawNeural();
+
+// ── SCROLL PROGRESS ───────────────────────────────────────────
+const progressBar = document.getElementById('progressBar');
+window.addEventListener('scroll',()=>{
+  const pct = window.scrollY/(document.body.scrollHeight-window.innerHeight)*100;
+  progressBar.style.width = pct+'%';
+},{passive:true});
+
+// ── HEADER SCROLL ─────────────────────────────────────────────
+const header = document.getElementById('header');
+window.addEventListener('scroll',()=>{
+  header.classList.toggle('scrolled', window.scrollY>60);
+},{passive:true});
+
+// ── HAMBURGER ─────────────────────────────────────────────────
+const ham    = document.getElementById('hamburger');
+const mmenu  = document.getElementById('mobileMenu');
+
+ham.addEventListener('click',()=>{
+  const open = mmenu.classList.toggle('open');
+  ham.classList.toggle('open',open);
+  ham.setAttribute('aria-expanded',open);
+  document.body.style.overflow = open?'hidden':'';
+});
+document.querySelectorAll('.m-link').forEach(a=>{
+  a.addEventListener('click',()=>{
+    mmenu.classList.remove('open'); ham.classList.remove('open');
+    ham.setAttribute('aria-expanded',false);
+    document.body.style.overflow='';
+  });
+});
+
+// ── SCROLL REVEAL ─────────────────────────────────────────────
+const ro = new IntersectionObserver(entries=>{
+  entries.forEach(e=>{
+    if(e.isIntersecting){e.target.classList.add('visible'); ro.unobserve(e.target);}
+  });
+},{threshold:0.08,rootMargin:'0px 0px -30px 0px'});
+document.querySelectorAll('.reveal').forEach(el=>ro.observe(el));
+
+// ── COUNTER ANIMATION ─────────────────────────────────────────
+function animateCounter(el, target, duration=2000){
+  let start=0,startTime=null;
+  const isFloat = String(target).includes('.');
+  function step(ts){
+    if(!startTime) startTime=ts;
+    const progress=Math.min((ts-startTime)/duration,1);
+    const ease=1-Math.pow(1-progress,3);
+    const current=Math.floor(ease*target);
+    el.textContent = current.toLocaleString();
+    if(progress<1) requestAnimationFrame(step);
+    else el.textContent = target.toLocaleString();
+  }
+  requestAnimationFrame(step);
+}
+
+const counterObserver = new IntersectionObserver(entries=>{
+  entries.forEach(e=>{
+    if(e.isIntersecting){
+      const t=parseInt(e.target.dataset.target);
+      animateCounter(e.target, t);
+      counterObserver.unobserve(e.target);
+    }
+  });
+},{threshold:0.5});
+document.querySelectorAll('[data-target]').forEach(el=>counterObserver.observe(el));
+
+// ── PARALLAX HERO GLOW ────────────────────────────────────────
+const glow = document.querySelector('.hero-glow');
+window.addEventListener('scroll',()=>{
+  if(!glow) return;
+  glow.style.transform=`translate(-50%,calc(-50% + ${window.scrollY*0.3}px))`;
+},{passive:true});
+</script>
+
+</body>
+</html>
